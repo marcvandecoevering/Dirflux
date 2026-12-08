@@ -1,7 +1,7 @@
-name: Daily security maintenance
+name: Weekly security maintenance
 on:
   schedule:
-    - cron: '41 5 * * *'
+    - cron: '41 5 * * 1'
   workflow_dispatch:
 permissions:
   contents: read

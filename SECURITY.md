@@ -10,7 +10,7 @@ A useful report includes the affected version, minimal reproduction with synthet
 
 ## Update process
 
-The **Daily security maintenance** workflow scans the published `latest` image on AMD64 and ARM64, plus its source lockfile (including bundled browser dependencies), every day at 05:41 UTC. No fixable finding means no build. GitHub may delay scheduled runs.
+The **Weekly security maintenance** workflow scans the published `latest` image on AMD64 and ARM64, plus its source lockfile (including bundled browser dependencies), every day at 05:41 UTC. No fixable finding means no build. GitHub may delay scheduled runs.
 
 When fixes are available, it refreshes the pinned Node 24 base, upgrades Alpine packages and applies compatible npm updates. Direct npm dependencies never cross a major version automatically. Both images must pass a short startup/login/upload/download/share/restart check and a fresh scan: targeted findings must disappear and no new findings may be introduced. Existing findings without an available fix remain reported; they do not by themselves trigger a build.
 
