@@ -1,5 +1,6 @@
 // Daily scan first. No Docker build occurs in this script.
 import fs from 'node:fs';
+import {setTimeout as delay} from 'node:timers/promises';
 import path from 'node:path';
 import {execFileSync,spawnSync} from 'node:child_process';
 import {findings,auditFindings,fingerprint,sameMajor} from './security-policy.js';
@@ -9,11 +10,29 @@ export const command=(name,...args)=>execFileSync(name,args,{encoding:'utf8',tim
 export const json=file=>JSON.parse(fs.readFileSync(file,'utf8'));
 export const write=(file,value)=>fs.writeFileSync(file,JSON.stringify(value,null,2)+'\n');
 export async function api(route,method='GET',body) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await githubRequest(route, method, body);
+    } catch (error) {
+      const transient = error.name === 'TimeoutError' || error.cause?.code === 'UND_ERR_SOCKET' ||
+        ['ECONNRESET', 'ETIMEDOUT', 'EAI_AGAIN'].includes(error.cause?.code) ||
+        [502, 503, 504].includes(error.status);
+      if (method !== 'GET' || !transient || attempt >= 3) throw error;
+      console.warn(`Transient GitHub read failure, retrying ${route} (attempt ${attempt + 1}/3)`);
+      await delay(1000 * attempt);
+    }
+  }
+}
+async function githubRequest(route, method, body) {
   const response=await fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/${route}`,{
     method,headers:{Authorization:`Bearer ${process.env.GH_TOKEN}`,Accept:'application/vnd.github+json','Content-Type':'application/json'},
     body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(60000)
   });
-  if(!response.ok)throw new Error(`GitHub ${method} ${route}: ${response.status}`);
+  if (!response.ok) {
+    const error = new Error(`GitHub ${method} ${route}: ${response.status}`);
+    error.status = response.status;
+    throw error;
+  }
   return response.status===204?null:response.json();
 }
 export async function issues() {
